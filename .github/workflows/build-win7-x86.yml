@@ -19,10 +19,11 @@ jobs:
 
       - name: Download SDL3 MinGW binaries
         run: |
-          SDL3_URL=$(curl -s https://github.com \
+          SDL3_URL=$(curl -s -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" https://github.com \
             | grep "browser_download_url.*SDL3-devel-.*-mingw\.zip" \
             | cut -d '"' -f 4)
-          curl -L "$SDL3_URL" -o sdl3-mingw.zip
+          echo "Downloading: $SDL3_URL"
+          curl -fL "$SDL3_URL" -o sdl3-mingw.zip
           unzip -q sdl3-mingw.zip -d sdl3-extract
           mv sdl3-extract/SDL3-* sdl3
 
