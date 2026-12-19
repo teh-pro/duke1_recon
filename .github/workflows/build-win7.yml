@@ -28,7 +28,7 @@ jobs:
       - name: Install MinGW-w64 (${{ matrix.arch }}) and CMake
         run: |
           sudo apt-get update
-          sudo apt-get install -y ${{ matrix.apt_packages }} cmake ninja-build unzip
+          sudo apt-get install -y ${{ matrix.apt_packages }} cmake make unzip
 
       - name: Download SDL3 MinGW binaries
         env:
@@ -40,7 +40,7 @@ jobs:
 
       - name: Create MinGW CMake Toolchain
         run: |
-          cat << 'EOF' > toolchain.cmake
+          cat << 'EOF' > ${{ github.workspace }}/toolchain.cmake
           set(CMAKE_SYSTEM_NAME Windows)
           set(CMAKE_SYSTEM_PROCESSOR ${{ matrix.cmake_processor }})
           set(CMAKE_C_COMPILER ${{ matrix.mingw_prefix }}-gcc)
@@ -54,12 +54,12 @@ jobs:
 
       - name: Configure and Build
         run: |
-          cmake -S port -B build/port -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE=toolchain.cmake \
+          cmake -S port -B build/port -G "Unix Makefiles" \
+            -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/toolchain.cmake \
             -DCMAKE_PREFIX_PATH=${{ github.workspace }}/sdl3/${{ matrix.mingw_prefix }} \
             -DCMAKE_C_FLAGS="-D_WIN32_WINNT=0x0601 -static-libgcc" \
             -DCMAKE_EXE_LINKER_FLAGS="-static-libgcc -static"
-          cmake --build build/port
+          cmake --build build/port -j$(nproc)
 
       - name: Package Build Artifacts
         run: |
