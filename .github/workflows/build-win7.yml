@@ -37,8 +37,6 @@ jobs:
           gh release download --repo libsdl-org/SDL --pattern "SDL3-devel-*-mingw.zip"
           unzip -q SDL3-devel-*-mingw.zip -d sdl3-extract
           mv sdl3-extract/SDL3-* sdl3
-          mkdir -p "C:/tools/sdl3-3.4.16-mingw"
-          ln -s "${{ github.workspace }}/sdl3" "C:/tools/sdl3-3.4.16-mingw/SDL3-3.4.16"
 
       - name: Create MinGW CMake Toolchain
         run: |
@@ -56,6 +54,8 @@ jobs:
 
       - name: Configure and Build
         run: |
+          sed -i 's|C:/tools/sdl3-3.4.16-mingw/SDL3-3.4.16|${{ github.workspace }}/sdl3|g' port/CMakeLists.txt
+          sed -i 's|x86_64-w64-mingw32|${{ matrix.mingw_prefix }}|g' port/CMakeLists.txt
           cmake -S port -B build/port -G "Unix Makefiles" \
             -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/toolchain.cmake \
             -DCMAKE_PREFIX_PATH=${{ github.workspace }}/sdl3/${{ matrix.mingw_prefix }} \
