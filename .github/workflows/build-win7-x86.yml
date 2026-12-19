@@ -1,0 +1,62 @@
+name: Build SDL3 Port (Windows 7 32-bit)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-win7-x86:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install 32-bit MinGW-w64 and CMake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-i686 g++-mingw-w64-i686 binutils-mingw-w64-i686 cmake ninja-build curl unzip
+
+      - name: Download SDL3 MinGW binaries
+        run: |
+          SDL3_URL=$(curl -s https://github.com \
+            | grep "browser_download_url.*SDL3-devel-.*-mingw\.zip" \
+            | cut -d '"' -f 4)
+          curl -L "$SDL3_URL" -o sdl3-mingw.zip
+          unzip -q sdl3-mingw.zip -d sdl3-extract
+          mv sdl3-extract/SDL3-* sdl3
+
+      - name: Create 32-bit MinGW CMake Toolchain
+        run: |
+          cat << 'EOF' > mingw-w64-i686.cmake
+          set(CMAKE_SYSTEM_NAME Windows)
+          set(CMAKE_SYSTEM_PROCESSOR i686)
+          set(CMAKE_C_COMPILER i686-w64-mingw32-gcc)
+          set(CMAKE_CXX_COMPILER i686-w64-mingw32-g++)
+          set(CMAKE_RC_COMPILER i686-w64-mingw32-windres)
+          set(CMAKE_FIND_ROOT_PATH /usr/i686-w64-mingw32 ${{ github.workspace }}/sdl3/i686-w64-mingw32)
+          set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+          set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+          set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+          EOF
+
+      - name: Configure and Build
+        run: |
+          cmake -S port -B build/port -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=mingw-w64-i686.cmake \
+            -DCMAKE_PREFIX_PATH=${{ github.workspace }}/sdl3/i686-w64-mingw32 \
+            -DCMAKE_C_FLAGS="-D_WIN32_WINNT=0x0601 -static-libgcc" \
+            -DCMAKE_EXE_LINKER_FLAGS="-static-libgcc -static"
+          cmake --build build/port
+
+      - name: Package Build Artifacts
+        run: |
+          mkdir -p dist
+          cp build/port/duke1.exe dist/
+          cp sdl3/i686-w64-mingw32/bin/SDL3.dll dist/
+
+      - name: Upload Windows 7 32-bit Build
+        uses: actions/upload-artifact@v4
+        with:
+          name: duke1-sdl3-win7-x86
+          path: dist/
